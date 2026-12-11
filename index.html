@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#8b7cf6">
+  <meta name="robots" content="noindex">
+  <title>AliBaby</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script src="https://thespectrumtechengine.com/ste-owner.js" data-app="alibaby" defer></script>
+  <style>
+    :root {
+      --ink: #2d2a4a;
+      --soft: #6f6b8f;
+      --sleep: #7c6cf2;  --sleep-tint: #efecff;
+      --feed: #ff7f5c;   --feed-tint: #fff0ea;
+      --nappy: #22b3a1;  --nappy-tint: #e2f7f3;
+      --today: #f5a623;  --today-tint: #fff6e2;
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(180deg, #fde9f1 0%, #f3efff 35%, #fffaf3 100%);
+    }
+    main { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; }
+
+    /* Header */
+    .hero {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 16px; border-radius: var(--radius); color: #fff;
+      background: linear-gradient(135deg, #8b7cf6 0%, #f06fa8 100%);
+      box-shadow: 0 8px 24px rgba(139, 124, 246, .35);
+    }
+    .logo {
+      width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 40px; background: rgba(255,255,255,.3); box-shadow: inset 0 0 0 3px rgba(255,255,255,.5);
+    }
+    .hero-text { flex: 1; min-width: 160px; }
+    h1.brand {
+      margin: 0; font-size: 2.6rem; line-height: 1; font-weight: 900; letter-spacing: -1px;
+      text-shadow: 0 3px 0 rgba(90, 40, 140, .25);
+    }
+    .brand .ali { color: #fff; }
+    .brand .baby { color: #ffe27a; }
+    .tagline { margin: 4px 0 0; font-size: .95rem; font-weight: 700; opacity: .95; }
+    .sync { margin: 2px 0 0; font-size: .85rem; opacity: .95; }
+    .sync-btn {
+      border: 0; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 700;
+      background: #fff; color: #8b55d8; cursor: pointer;
+    }
+
+    /* Cards */
+    .card {
+      margin: 16px 0; padding: 16px; border-radius: var(--radius); background: #fff;
+      box-shadow: 0 4px 14px rgba(45, 42, 74, .08); border-top: 6px solid var(--accent);
+      transition: box-shadow .3s, transform .3s;
+    }
+    .card.sleep { --accent: var(--sleep); --tint: var(--sleep-tint); }
+    .card.feed  { --accent: var(--feed);  --tint: var(--feed-tint); }
+    .card.nappy { --accent: var(--nappy); --tint: var(--nappy-tint); }
+    .card.today { --accent: var(--today); --tint: var(--today-tint); }
+    .card.running { box-shadow: 0 0 0 3px var(--accent), 0 10px 26px rgba(45, 42, 74, .15); transform: translateY(-2px); }
+    .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .icon {
+      width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center;
+      font-size: 22px; background: var(--tint);
+    }
+    h2 { margin: 0; font-size: 1.2rem; }
+
+    /* Live timer */
+    .timer {
+      margin: 4px 0 12px; padding: 12px; border-radius: 16px; text-align: center;
+      background: var(--tint); color: var(--soft); font-weight: 600;
+    }
+    .timer.live { color: var(--accent); font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* Buttons */
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      border: 0; border-radius: 18px; padding: 16px 10px; font: inherit; font-size: 1.05rem; font-weight: 700;
+      color: #fff; background: var(--accent); cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,.12); transition: transform .1s, opacity .2s;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .btn.stop { width: 100%; margin-top: 10px; background: var(--ink); }
+    /* Breast buttons (medical-diagram style) */
+    .breasts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .breast-btn {
+      border: 0; background: transparent; padding: 0 0 4px; cursor: pointer;
+      display: grid; justify-items: center; gap: 2px;
+      font: inherit; font-size: 1.05rem; font-weight: 800; color: var(--accent);
+      transition: transform .1s, opacity .2s;
+    }
+    .breast-btn svg { width: 110px; height: 110px; transform-origin: 50% 90%; color: #7a3e2b; }
+    .breast-btn:active { transform: scale(.95); }
+    .breast-btn:disabled { opacity: .35; cursor: default; }
+    .breast-btn:not(:disabled):hover svg { animation: jiggle .6s ease-in-out; }
+    .breast-btn.on:disabled { opacity: 1; }
+    .breast-btn.on svg { animation: jiggle 1s ease-in-out infinite; }
+    @keyframes jiggle {
+      0%, 100% { transform: scale(1, 1); }
+      25% { transform: scale(1.07, .93); }
+      50% { transform: scale(.95, 1.06); }
+      75% { transform: scale(1.03, .97); }
+    }
+
+    .bottle { display: flex; gap: 10px; margin-top: 12px; }
+    .bottle input {
+      flex: 1; min-width: 0; border: 2px solid var(--tint); border-radius: 16px; padding: 12px;
+      font: inherit; font-size: 1.05rem; background: var(--tint); color: var(--ink);
+    }
+    .bottle .btn { flex: 1.3; }
+
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .tile {
+      border: 0; border-radius: 18px; padding: 14px 6px; font: inherit; font-weight: 700; cursor: pointer;
+      background: var(--tint); color: var(--ink); display: grid; gap: 4px; justify-items: center;
+      transition: transform .1s;
+    }
+    .tile span { font-size: 1.8rem; }
+    .tile:active { transform: scale(.95); }
+
+    /* Today */
+    .chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .chip { border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; }
+    .chip b { display: block; font-size: 1.05rem; }
+    .chip small { color: var(--soft); }
+    .chip.sleep { background: var(--sleep-tint); }
+    .chip.feed { background: var(--feed-tint); }
+    .chip.bottle { background: #ffe9f2; }
+    .chip.diaper { background: var(--nappy-tint); }
+    .chip-icon { font-size: 1.4rem; }
+
+    .timeline { list-style: none; margin: 0; padding: 0; }
+    .entry {
+      display: flex; align-items: center; gap: 10px; padding: 10px; margin: 6px 0;
+      border-radius: 16px; background: #faf9ff; border-left: 5px solid var(--dot, #ccc);
+    }
+    .entry.sleep { --dot: var(--sleep); }
+    .entry.feed { --dot: var(--feed); }
+    .entry.bottle { --dot: #f06fa8; }
+    .entry.diaper { --dot: var(--nappy); }
+    .entry-icon { font-size: 1.4rem; width: 32px; text-align: center; }
+    .entry-text { flex: 1; }
+    .entry-text b { display: block; }
+    .entry-text small { color: var(--soft); }
+    .del {
+      border: 0; background: transparent; color: var(--soft); font-size: 1.1rem;
+      width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+    }
+    .del:hover { background: #eee; }
+    .empty { color: var(--soft); text-align: center; padding: 12px; }
+
+    .note { font-size: .8rem; color: var(--soft); text-align: center; margin: 20px 8px 0; }
+    .ste-logo-wrapper { display: flex; justify-content: center; margin: 26px auto 8px; }
+    .ste-logo-img { width: min(200px, 60%); height: auto; display: block; }
+
+    /* Chat */
+    .card.chat { --accent: #b45fd6; --tint: #f6eafc; }
+    .chat-list {
+      display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto;
+      margin: 10px 0; padding: 4px 2px;
+    }
+    .msg { max-width: 88%; padding: 10px 13px; border-radius: 18px; white-space: pre-wrap; line-height: 1.4; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 6px; }
+    .msg.model { align-self: flex-start; background: var(--tint); border-bottom-left-radius: 6px; }
+    .msg.thinking { color: var(--soft); font-style: italic; }
+    .msg.problem { background: #fdeceb; color: #a33a2e; }
+    .chat-form { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
+    .chat-form textarea {
+      flex: 1; resize: vertical; min-height: 52px; padding: 10px 12px; border-radius: 16px;
+      border: 2px solid var(--tint); font: inherit; color: var(--ink);
+    }
+    .chat-form textarea:focus { outline: none; border-color: var(--accent); }
+    .chat-form .btn { flex: 0 0 auto; padding: 12px 18px; }
+    .link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+    /* Day and week arrows */
+    .nav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .nav-btn {
+      border: 0; min-width: 36px; height: 36px; border-radius: 999px; padding: 0 10px; cursor: pointer;
+      background: var(--tint); color: var(--ink); font: inherit; font-size: 1.1rem; font-weight: 800;
+    }
+    .nav-btn.small { font-size: .85rem; }
+    .nav-btn:disabled { opacity: .3; cursor: default; }
+    .add-missed { width: 100%; margin-top: 10px; background: var(--tint); color: var(--ink); box-shadow: none; }
+
+    /* Tappable entries */
+    .entry-main {
+      flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0;
+      border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+    }
+    .entry-text { display: block; }
+
+    /* Trends */
+    .card.week { --accent: #4aa3f0; --tint: #e6f3ff; }
+    .week-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .95rem; }
+    .week-table th, .week-table td { padding: 7px 4px; text-align: right; }
+    .week-table th:first-child, .week-table td:first-child { text-align: left; }
+    .week-table thead th { font-size: 1.1rem; }
+    .week-table tbody tr.shown { background: var(--tint); }
+    .week-table tfoot td { font-weight: 800; }
+    .week-table tfoot tr:first-child td { border-top: 2px solid var(--tint); }
+    .link {
+      border: 0; background: transparent; padding: 0; font: inherit; font-weight: 700; color: var(--accent);
+      cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .small-note { font-size: .8rem; color: var(--soft); margin: 8px 0 0; }
+
+    /* Import */
+    .card.import { --accent: #6cbf4a; --tint: #edf8e6; }
+    .file-btn { display: block; text-align: center; margin-top: 10px; }
+    .import-report { margin: 12px 0; padding-left: 20px; }
+    .import-report li { margin: 4px 0; }
+
+    /* Sharing */
+    .card.share { --accent: #f06fa8; --tint: #ffe9f2; }
+    .share p { margin: 0 0 10px; }
+    .code {
+      font-size: 2rem; font-weight: 900; letter-spacing: 6px; text-align: center;
+      background: var(--tint); border-radius: 16px; padding: 10px; margin: 10px 0 4px;
+    }
+    .join { display: flex; gap: 10px; margin-top: 12px; }
+    .join input {
+      flex: 1; min-width: 0; border: 2px solid var(--tint); border-radius: 16px; padding: 12px;
+      font: inherit; font-size: 1.05rem; background: var(--tint); color: var(--ink); text-transform: uppercase;
+    }
+    .join input::placeholder { text-transform: none; }
+    .share .btn { width: 100%; }
+    .join .btn { width: auto; flex: 0 0 auto; padding: 12px 20px; }
+
+    /* Edit box */
+    dialog {
+      --accent: var(--sleep); --tint: var(--sleep-tint);
+      border: 0; border-radius: var(--radius); padding: 20px; width: min(92vw, 420px); color: var(--ink);
+      box-shadow: 0 20px 60px rgba(45, 42, 74, .35);
+    }
+    dialog::backdrop { background: rgba(45, 42, 74, .45); }
+    dialog h2 { margin-bottom: 6px; }
+    dialog label { display: grid; gap: 4px; margin: 10px 0; font-weight: 700; }
+    dialog label[hidden] { display: none; }
+    dialog select, dialog input {
+      font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #e6e3f5;
+      background: #faf9ff; color: var(--ink);
+    }
+    dialog small { font-weight: 400; color: var(--soft); }
+    .error { color: #c0392b; font-weight: 700; margin: 8px 0 0; }
+    .dialog-btns { display: flex; gap: 8px; margin-top: 16px; }
+    .dialog-btns .btn { flex: 1; padding: 12px 8px; font-size: 1rem; }
+    .btn.ghost { background: #eceaf5; color: var(--ink); }
+    .btn.danger { background: #e05545; }
+  </style>
+</head>
+<body>
+<!-- Simple outline drawing of a left breast (the right button mirrors it). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="breast" viewBox="0 0 100 100">
+    <g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M64 10 C42 22 12 44 13 67 C14 88 38 97 57 91 C71 87 81 77 84 64"/>
+      <circle cx="37" cy="67" r="7"/>
+    </g>
+    <circle cx="35" cy="68" r="2.2" fill="currentColor"/>
+  </symbol>
+</svg>
+<main>
+  <header class="hero">
+    <div class="logo">👶</div>
+    <div class="hero-text">
+      <h1 class="brand"><span class="ali">Ali</span><span class="baby">Baby</span></h1>
+      <p class="tagline">Sleep, feeds and nappies, all in one place</p>
+      <p class="sync" id="sync-status">Checking sync…</p>
+    </div>
+    <button id="sync-btn" class="sync-btn" data-action="sync" hidden>Sign in with Google</button>
+  </header>
+
+  <section class="card sleep" id="sleep-card">
+    <div class="card-head"><span class="icon">🌙</span><h2>Sleep</h2></div>
+    <div class="timer" id="sleep-status">Not sleeping</div>
+    <div class="row">
+      <button class="btn" data-action="sleep-start" data-type="nap">☀️ Nap</button>
+      <button class="btn" data-action="sleep-start" data-type="night">🌙 Night</button>
+    </div>
+    <button id="sleep-stop" class="btn stop" data-action="sleep-stop" hidden>⏰ Woke up</button>
+  </section>
+
+  <section class="card feed" id="feed-card">
+    <div class="card-head"><span class="icon">🤱</span><h2>Feed</h2></div>
+    <div class="timer" id="feed-status">Not feeding</div>
+    <div class="breasts">
+      <button class="breast-btn left" data-action="feed-start" data-type="left">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#breast" width="100" height="100"/></svg>Left tit
+      </button>
+      <button class="breast-btn right" data-action="feed-start" data-type="right">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#breast" width="100" height="100" transform="matrix(-1 0 0 1 100 0)"/></svg>Right tit
+      </button>
+    </div>
+    <button id="feed-stop" class="btn stop" data-action="feed-stop" hidden>✔ Finished feed</button>
+    <div class="bottle">
+      <input id="ml" type="number" min="1" inputmode="numeric" placeholder="ml" aria-label="Bottle amount in ml">
+      <button class="btn" data-action="bottle">🍼 Add bottle</button>
+    </div>
+  </section>
+
+  <section class="card nappy">
+    <div class="card-head"><span class="icon">🧷</span><h2>Nappy</h2></div>
+    <div class="tiles">
+      <button class="tile" data-action="diaper" data-type="wet"><span>💧</span>Wet</button>
+      <button class="tile" data-action="diaper" data-type="dirty"><span>💩</span>Dirty</button>
+      <button class="tile" data-action="diaper" data-type="both"><span>💧💩</span>Both</button>
+    </div>
+  </section>
+
+  <section class="card today" id="today-card">
+    <div class="card-head">
+      <span class="icon">📅</span><h2 id="day-title">Today</h2>
+      <div class="nav">
+        <button class="nav-btn small" id="day-today" data-action="day-today" hidden>Today</button>
+        <button class="nav-btn" data-action="day-prev" aria-label="Previous day">‹</button>
+        <button class="nav-btn" id="day-next" data-action="day-next" aria-label="Next day">›</button>
+      </div>
+    </div>
+    <div class="chips" id="summary"></div>
+    <ul class="timeline" id="list"></ul>
+    <button class="btn add-missed" data-action="add-missed">＋ Add a missed entry</button>
+    <p class="small-note">Tap an entry to change its times.</p>
+  </section>
+
+  <section class="card week">
+    <div class="card-head">
+      <span class="icon">📈</span><h2 id="week-title">This week</h2>
+      <div class="nav">
+        <button class="nav-btn" data-action="week-prev" aria-label="Previous week">‹</button>
+        <button class="nav-btn" id="week-next" data-action="week-next" aria-label="Next week">›</button>
+      </div>
+    </div>
+    <table class="week-table">
+      <thead><tr><th>Day</th><th title="Sleep">🌙</th><th title="Breastfeeds">🤱</th><th title="Bottle ml">🍼 ml</th><th title="Nappies">🧷</th></tr></thead>
+      <tbody id="week-body"></tbody>
+      <tfoot id="week-foot"></tfoot>
+    </table>
+    <p class="small-note" id="week-note"></p>
+  </section>
+
+  <section class="card chat">
+    <div class="card-head"><span class="icon">💬</span><h2>Ask AliBaby</h2></div>
+    <p class="small-note">Ask about your logs: "When did she last feed?", "How's her sleep this week compared to last?"</p>
+    <div class="chat-list" id="chat-list" aria-live="polite" hidden></div>
+    <form class="chat-form" id="chat-form">
+      <textarea id="chat-input" rows="2" maxlength="600" placeholder="Type a question…" aria-label="Your question"></textarea>
+      <button class="btn" id="chat-send" disabled>Ask</button>
+    </form>
+    <p class="small-note"><span id="chat-left">Loading the helper…</span> <button type="button" class="link-btn" id="chat-clear" hidden>Start a new chat</button></p>
+    <p class="small-note">🔒 Your questions and the baby's logs are sent to Google's Gemini AI to get an answer. The helper is not a doctor: for health, growth or medicine questions, talk to your doctor or public health nurse.</p>
+  </section>
+
+  <section class="card import">
+    <div class="card-head"><span class="icon">📥</span><h2>Import from Huckleberry</h2></div>
+    <p class="small-note">In Huckleberry, tap the child icon, scroll down and tap "Export tracking data as CSV". Then choose that file here. You'll see what's in it before anything is saved, and entries already in AliBaby are skipped.</p>
+    <label class="btn file-btn">Choose the CSV file<input type="file" id="import-file" accept=".csv,text/csv,text/plain" hidden></label>
+    <div id="import-preview" hidden>
+      <ul class="import-report" id="import-report"></ul>
+      <div class="row">
+        <button class="btn ghost" data-action="import-cancel">Cancel</button>
+        <button class="btn" id="import-go" data-action="import-go">Import</button>
+      </div>
+    </div>
+    <p class="small-note" id="import-status"></p>
+  </section>
+
+  <section class="card share" id="share-card" hidden>
+    <div class="card-head"><span class="icon">👪</span><h2>Share with a partner</h2></div>
+    <p id="share-status">Only you can see this log right now.</p>
+    <button class="btn" data-action="invite">Make an invite code</button>
+    <div id="invite-out" hidden>
+      <p class="code" id="invite-code"></p>
+      <p class="small-note">Send this code to your partner. They sign in to AliBaby, type it below on their phone, and then you both see the same log. It works once, for 24 hours.</p>
+    </div>
+    <div class="join">
+      <input id="join-code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Got a code?" aria-label="Invite code">
+      <button class="btn" data-action="join">Join</button>
+    </div>
+  </section>
+
+  <p class="note">AliBaby is a logging tool, not medical advice. For health, growth or medicine questions, talk to your doctor or public health nurse.</p>
+  <div class="ste-logo-wrapper"><img src="ste-logo.png" alt="Created By The Spectrum Tech Engine" class="ste-logo-img"></div>
+</main>
+
+<dialog id="edit" aria-labelledby="edit-title">
+  <form id="edit-form" novalidate>
+    <h2 id="edit-title">Add a missed entry</h2>
+    <label>What
+      <select id="f-kind">
+        <option value="sleep">🌙 Sleep</option>
+        <option value="feed">🤱 Breastfeed</option>
+        <option value="bottle">🍼 Bottle</option>
+        <option value="diaper">🧷 Nappy</option>
+      </select>
+    </label>
+    <label id="f-type-wrap">Type <select id="f-type"></select></label>
+    <label id="f-ml-wrap" hidden>Amount (ml) <input id="f-ml" type="number" min="1" inputmode="numeric"></label>
+    <label><span id="f-start-label">Started</span> <input id="f-start" type="datetime-local"></label>
+    <label id="f-end-wrap">Ended <input id="f-end" type="datetime-local">
+      <small>Leave empty if it's still going.</small>
+    </label>
+    <p id="f-error" class="error" hidden></p>
+    <div class="dialog-btns">
+      <button type="button" class="btn ghost" data-action="edit-cancel">Cancel</button>
+      <button type="button" class="btn danger" id="f-delete" data-action="edit-delete">Delete</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</dialog>
+<script src="import.js"></script>
+<script src="app.js"></script>
+<script type="module">
+  import('./chat.js').catch(() => {
+    document.getElementById('chat-left').textContent = 'The helper can’t load right now. Check your internet connection.';
+  });
+</script>
+<script>
+  // keeps a copy of the app so it opens without internet (sw.js)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
