@@ -508,7 +508,7 @@ function previewImport(text) {
     result = HuckImport.read(text, events);
   } catch (err) {
     $('import-status').textContent = err.message === 'not-huckleberry'
-      ? "This doesn't look like a Huckleberry export (it needs Type and Start columns)."
+      ? "AliBaby can't read this file. It needs columns called Type and Start."
       : 'That file is empty or could not be read.';
     return;
   }
