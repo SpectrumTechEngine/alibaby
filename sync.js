@@ -110,6 +110,16 @@ export async function joinWithCode(uid, code) {
   return babyId;
 }
 
+/** Saves the baby's details and settings (name, photo, birth date, times) on the shared log. */
+export function saveProfile(babyId, profile) {
+  return updateDoc(babyRef(babyId), { profile });
+}
+
+/** Saves this parent's own name. */
+export function saveMyName(uid, name) {
+  return setDoc(userRef(uid), { name }, { merge: true });
+}
+
 /** Forgets the saved baby log on this device (used on sign-out). */
 export function forgetBaby(uid) {
   localStorage.removeItem(cacheKey(uid));

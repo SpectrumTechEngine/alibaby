@@ -21,6 +21,7 @@
       --radius: 22px;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; } /* hidden always wins over a layout style */
     body {
       margin: 0; min-height: 100vh; color: var(--ink);
       font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
@@ -254,6 +255,80 @@
     .dialog-btns .btn { flex: 1; padding: 12px 8px; font-size: 1rem; }
     .btn.ghost { background: #eceaf5; color: var(--ink); }
     .btn.danger { background: #e05545; }
+
+    /* Baby photo, name and Extras in the header */
+    .hero { position: relative; padding-top: 22px; }
+    .logo { overflow: hidden; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; font-size: 40px; }
+    .logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .baby-chip {
+      border: 0; border-radius: 999px; padding: 4px 12px; margin-top: 6px; cursor: pointer;
+      background: rgba(255,255,255,.25); color: #fff; font: inherit; font-size: .9rem; font-weight: 800;
+    }
+    .extras-btn {
+      position: absolute; top: 10px; right: 10px; border: 0; border-radius: 999px; padding: 6px 12px;
+      background: #ffe27a; color: #6b3fa0; font: inherit; font-size: .85rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 3px 0 rgba(90, 40, 140, .25);
+    }
+    .extras-btn:active { transform: translateY(2px); box-shadow: none; }
+
+    /* Coming up: next nap and feed */
+    .card.next { --accent: #8b7cf6; --tint: #f3efff; }
+    .next-row {
+      display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0; padding: 12px;
+      border: 0; border-radius: 18px; background: var(--row-tint); color: var(--ink);
+      font: inherit; text-align: left; cursor: pointer;
+    }
+    .next-row.nap { --row-tint: var(--sleep-tint); --row: var(--sleep); }
+    .next-row.feed { --row-tint: var(--feed-tint); --row: var(--feed); }
+    .next-row:disabled { cursor: default; }
+    .next-row .next-icon { font-size: 1.7rem; width: 36px; text-align: center; }
+    .next-row b { display: block; font-size: 1.1rem; }
+    .next-row small { color: var(--soft); }
+    .next-row.due b { color: var(--row); }
+    .confirm { margin: 8px 0; padding: 12px; border-radius: 18px; background: var(--row-tint); }
+    .confirm.nap { --row-tint: var(--sleep-tint); --accent: var(--sleep); }
+    .confirm.feed { --row-tint: var(--feed-tint); --accent: var(--feed); }
+    .confirm p { margin: 0 0 10px; font-weight: 800; }
+    .confirm .btns { display: flex; gap: 8px; }
+    .confirm .btn { flex: 1; padding: 12px 8px; font-size: 1rem; }
+    .confirm .btns { flex-wrap: wrap; }
+    .confirm input {
+      flex: 1 1 100%; min-width: 0; border: 2px solid #fff; border-radius: 14px; padding: 12px;
+      font: inherit; font-size: 1.05rem; background: #fff; color: var(--ink);
+    }
+    .bottle.only { margin-top: 0; }
+    .winddown { margin: 8px 0; padding: 12px; border-radius: 18px; background: #2d2a4a; color: #fff; }
+    .winddown b { display: block; }
+    .winddown .link { color: #ffe27a; font-size: .85rem; }
+
+    /* Extras panel */
+    .extras-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+    .extras-grid .tile { --tint: #fff6e2; padding: 16px 6px; }
+    .entry.pump { --dot: #f06fa8; }
+    .entry.solids { --dot: #6cbf4a; }
+    .entry.meds { --dot: #4aa3f0; }
+    .entry.growth { --dot: #f5a623; }
+    .entry.temp { --dot: #e05545; }
+
+    /* Setup and settings */
+    dialog.setup { max-height: 92vh; overflow-y: auto; }
+    dialog textarea {
+      font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #e6e3f5;
+      background: #faf9ff; color: var(--ink); resize: vertical;
+    }
+    .photo-pick { display: flex; align-items: center; gap: 12px; }
+    .photo-preview {
+      width: 64px; height: 64px; border-radius: 50%; background: var(--sleep-tint);
+      display: grid; place-items: center; font-size: 32px; overflow: hidden; flex: 0 0 auto;
+    }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .times-box { margin: 14px 0; padding: 12px; border-radius: 16px; background: #faf9ff; }
+    .times-box p { margin: 0 0 4px; }
+    .check { display: flex !important; grid-template-columns: none; align-items: flex-start; gap: 10px; font-weight: 700; }
+    .check input { width: 22px; height: 22px; margin: 0; flex: 0 0 auto; }
+    .setup h3 { margin: 18px 0 4px; font-size: 1.05rem; }
+    .push-box { margin: 8px 0; }
+    .push-box .btn { width: 100%; margin-top: 6px; padding: 12px; font-size: 1rem; }
   </style>
 </head>
 <body>
@@ -269,14 +344,27 @@
 </svg>
 <main>
   <header class="hero">
-    <div class="logo">👶</div>
+    <button class="extras-btn" data-action="extras" aria-label="Extras: pumping, solids, medicine, growth, temperature">＋ Extras</button>
+    <button class="logo" id="baby-photo" data-action="settings" aria-label="Baby and settings">👶</button>
     <div class="hero-text">
       <h1 class="brand"><span class="ali">Ali</span><span class="baby">Baby</span></h1>
       <p class="tagline">Sleep, feeds and nappies, all in one place</p>
+      <button class="baby-chip" id="baby-chip" data-action="settings">⚙️ Set up your baby</button>
       <p class="sync" id="sync-status">Checking sync…</p>
     </div>
     <button id="sync-btn" class="sync-btn" data-action="sync" hidden>Sign in with Google</button>
   </header>
+
+  <section class="card next" id="next-card">
+    <div class="card-head"><span class="icon">⏰</span><h2 id="next-title">Coming up</h2></div>
+    <div id="winddown" class="winddown" hidden>
+      <b id="winddown-text"></b>
+      <button class="link" data-action="settings">You can change this to say whatever you want</button>
+    </div>
+    <div id="next-nap"></div>
+    <div id="next-feed"></div>
+    <p class="small-note" id="next-note">A guess from recent logs. Follow your baby's cues.</p>
+  </section>
 
   <section class="card sleep" id="sleep-card">
     <div class="card-head"><span class="icon">🌙</span><h2>Sleep</h2></div>
@@ -291,7 +379,7 @@
   <section class="card feed" id="feed-card">
     <div class="card-head"><span class="icon">🤱</span><h2>Feed</h2></div>
     <div class="timer" id="feed-status">Not feeding</div>
-    <div class="breasts">
+    <div class="breasts" id="breasts">
       <button class="breast-btn left" data-action="feed-start" data-type="left">
         <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#breast" width="100" height="100"/></svg>Left tit
       </button>
@@ -300,7 +388,7 @@
       </button>
     </div>
     <button id="feed-stop" class="btn stop" data-action="feed-stop" hidden>✔ Finished feed</button>
-    <div class="bottle">
+    <div class="bottle" id="bottle-row">
       <input id="ml" type="number" min="1" inputmode="numeric" placeholder="ml" aria-label="Bottle amount in ml">
       <button class="btn" data-action="bottle">🍼 Add bottle</button>
     </div>
@@ -399,10 +487,22 @@
         <option value="feed">🤱 Breastfeed</option>
         <option value="bottle">🍼 Bottle</option>
         <option value="diaper">🧷 Nappy</option>
+        <option value="pump">🥛 Pumping</option>
+        <option value="solids">🥣 Solids</option>
+        <option value="meds">💊 Medicine</option>
+        <option value="growth">📏 Growth</option>
+        <option value="temp">🌡️ Temperature</option>
       </select>
     </label>
-    <label id="f-type-wrap">Type <select id="f-type"></select></label>
+    <label id="f-what-wrap" hidden><span id="f-what-label">What</span> <input id="f-what" maxlength="80" autocomplete="off"></label>
+    <label id="f-type-wrap"><span id="f-type-label">Type</span> <select id="f-type"></select></label>
     <label id="f-ml-wrap" hidden>Amount (ml) <input id="f-ml" type="number" min="1" inputmode="numeric"></label>
+    <label id="f-dose-wrap" hidden>Amount given <input id="f-dose" maxlength="40" autocomplete="off" placeholder="As written on the box or by your doctor"></label>
+    <label id="f-weight-wrap" hidden>Weight (kg) <input id="f-weight" type="number" min="0.5" max="40" step="0.01" inputmode="decimal"></label>
+    <label id="f-length-wrap" hidden>Height or length (cm) <input id="f-length" type="number" min="20" max="150" step="0.1" inputmode="decimal"></label>
+    <label id="f-head-wrap" hidden>Head size (cm) <small>optional</small> <input id="f-head" type="number" min="20" max="70" step="0.1" inputmode="decimal"></label>
+    <label id="f-temp-wrap" hidden>Temperature (°C) <input id="f-temp" type="number" min="30" max="45" step="0.1" inputmode="decimal"></label>
+    <label id="f-note-wrap" hidden>Note <small>optional</small> <input id="f-note" maxlength="120" autocomplete="off"></label>
     <label><span id="f-start-label">Started</span> <input id="f-start" type="datetime-local"></label>
     <label id="f-end-wrap">Ended <input id="f-end" type="datetime-local">
       <small>Leave empty if it's still going.</small>
@@ -415,6 +515,74 @@
     </div>
   </form>
 </dialog>
+
+<dialog id="extras" aria-labelledby="extras-title">
+  <h2 id="extras-title">Extras</h2>
+  <p class="small-note">The less everyday things. They show in the day's list like everything else.</p>
+  <div class="extras-grid">
+    <button class="tile" data-action="extra" data-kind="pump"><span>🥛</span>Pumping</button>
+    <button class="tile" data-action="extra" data-kind="solids"><span>🥣</span>Solids</button>
+    <button class="tile" data-action="extra" data-kind="meds"><span>💊</span>Medicine</button>
+    <button class="tile" data-action="extra" data-kind="growth"><span>📏</span>Growth</button>
+    <button class="tile" data-action="extra" data-kind="temp"><span>🌡️</span>Temperature</button>
+  </div>
+  <div class="dialog-btns"><button type="button" class="btn ghost" data-action="extras-close">Close</button></div>
+</dialog>
+
+<dialog id="setup" class="setup" aria-labelledby="setup-title">
+  <form id="setup-form" novalidate>
+    <h2 id="setup-title">Welcome to AliBaby</h2>
+    <p class="small-note" id="setup-intro">A few details so AliBaby can work out naps and feeds. You can change all of this later by tapping the baby's photo.</p>
+    <label>Your name <input id="s-me" maxlength="40" autocomplete="given-name"></label>
+    <label>Baby's name <input id="s-baby" maxlength="40" autocomplete="off"></label>
+    <div class="photo-pick">
+      <div class="photo-preview" id="s-photo-preview">👶</div>
+      <div>
+        <label class="btn ghost file-btn" style="margin:0;padding:10px 14px;font-size:.95rem">Choose a photo <small>(optional)</small><input type="file" id="s-photo" accept="image/*" hidden></label>
+        <button type="button" class="link" id="s-photo-remove" data-action="photo-remove" hidden>Remove photo</button>
+      </div>
+    </div>
+    <label>Date of birth <input id="s-dob" type="date"></label>
+    <label>How is the baby fed?
+      <select id="s-feeding">
+        <option value="both">Breast and bottle</option>
+        <option value="breast">Breastfeeding</option>
+        <option value="bottle">Bottle</option>
+      </select>
+      <small>Only the buttons you need are shown. You can change this any time.</small>
+    </label>
+
+    <div class="times-box">
+      <p><b id="s-times-title">Suggested times</b></p>
+      <p class="small-note" style="margin-top:0">Would you like to change these times? They're typical for this age. Change them to whatever suits your baby.</p>
+      <label>Awake time between naps <select id="s-awake"></select></label>
+      <label>Time between feeds <select id="s-feedgap"></select></label>
+      <label class="check"><input type="checkbox" id="s-uselogs" checked> <span>Adjust to the baby's own logs as they build up<br><small id="s-learned"></small></span></label>
+    </div>
+
+    <h3>Wind-down message</h3>
+    <label class="check"><input type="checkbox" id="s-wind-on" checked> <span>Show a message before a nap is due</span></label>
+    <label id="s-wind-text-wrap">Message <small>You can change this to say whatever you want.</small>
+      <textarea id="s-wind-text" rows="2" maxlength="120"></textarea>
+    </label>
+    <label id="s-wind-mins-wrap">How long before the nap
+      <select id="s-wind-mins"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select>
+    </label>
+
+    <div id="s-push" hidden>
+      <h3>Phone reminders</h3>
+      <div class="push-box" id="s-push-box"></div>
+    </div>
+
+    <p id="s-error" class="error" hidden></p>
+    <p class="small-note" id="s-skip-note">Every box is optional: fill in what you like and tap Continue. Joining a partner's log? Tap Continue, sign in, and type their invite code. Their baby's details replace these.</p>
+    <div class="dialog-btns">
+      <button type="button" class="btn ghost" id="s-skip" data-action="setup-skip">Cancel</button>
+      <button type="submit" class="btn" id="s-save">Save</button>
+    </div>
+  </form>
+</dialog>
+<script src="predict.js"></script>
 <script src="import.js"></script>
 <script src="app.js"></script>
 <script type="module">

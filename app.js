@@ -1,16 +1,38 @@
 // AliBaby: log sleep, feeds, bottles and nappies. Entries are kept on this device and,
 // when signed in, in one shared baby log that a partner can join.
 const KEY = 'alibaby-events-v1';
+const PROFILE_KEY = 'alibaby-profile-v1'; // the baby's details and settings (shared with a partner)
+const ME_KEY = 'alibaby-me-v1';           // this parent's own name
+const PUSH_KEY = 'alibaby-push-v1';       // reminders on this phone
+const PUSH_URL = 'https://europe-west1-ste-owner.cloudfunctions.net/alibabyPush';
+const WIND_TEXT = 'Nap coming up, time to start winding down.';
 const NAMES = { nap: 'Nap', night: 'Night sleep', wet: 'Wet nappy', dirty: 'Dirty nappy', both: 'Wet and dirty nappy' };
 const TYPES = {
   sleep: [['nap', '☀️ Nap'], ['night', '🌙 Night sleep']],
   feed: [['left', 'Left tit'], ['right', 'Right tit'], ['both', 'Both sides'], ['unknown', 'Side not recorded']],
   bottle: [],
-  diaper: [['wet', '💧 Wet'], ['dirty', '💩 Dirty'], ['both', '💧💩 Both']]
+  diaper: [['wet', '💧 Wet'], ['dirty', '💩 Dirty'], ['both', '💧💩 Both']],
+  pump: [['both', 'Both sides'], ['left', 'Left'], ['right', 'Right']],
+  solids: [['some', 'Some'], ['bit', 'A little'], ['lots', 'Lots']],
+  meds: [], growth: [], temp: []
 };
+// Which extra boxes each kind of entry has in the edit box.
+const FIELDS = {
+  sleep: [], feed: [], bottle: ['ml'], diaper: [], pump: ['ml'], solids: ['what', 'note'],
+  meds: ['what', 'dose', 'note'], growth: ['weight', 'length', 'head'], temp: ['temp', 'note']
+};
+const ALL_FIELDS = ['ml', 'what', 'dose', 'weight', 'length', 'head', 'temp', 'note'];
+const KIND_NAMES = { sleep: 'sleep', feed: 'breastfeed', bottle: 'bottle', diaper: 'nappy', pump: 'pumping', solids: 'solids', meds: 'medicine', growth: 'growth', temp: 'temperature' };
 const TIMED = { sleep: true, feed: true };
 
+function loadJSON(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; }
+}
+
 let events = loadEvents();
+let profile = loadJSON(PROFILE_KEY, null);
+let me = loadJSON(ME_KEY, {});
+let sharedCount = 1;    // how many people share this baby log
 let user = null;        // the signed-in Google user, or null
 let sync = null;        // the sync module, once it has loaded
 let babyId = null;      // the shared baby log in use, once signed in
@@ -112,6 +134,7 @@ function activeEvent(kind) {
 }
 
 function putEvent(ev) {
+  if (!ev.by && me.name) ev.by = me.name; // who logged it, shown when a partner shares the log
   events = events.filter(e => e.id !== ev.id);
   events.push(ev);
   saveEvents();
@@ -148,6 +171,11 @@ function labelFor(e) {
     return e.type === 'both' ? 'Feed, both sides' : 'Breastfeed';
   }
   if (e.kind === 'bottle') return 'Bottle, ' + e.ml + ' ml';
+  if (e.kind === 'pump') return 'Pumped' + (e.ml ? ', ' + e.ml + ' ml' : '') + (e.type === 'left' || e.type === 'right' ? ' (' + e.type + ')' : ' (both sides)');
+  if (e.kind === 'solids') return 'Solids: ' + e.what + ({ bit: ' (a little)', some: ' (some)', lots: ' (lots)' }[e.type] || '');
+  if (e.kind === 'meds') return 'Medicine: ' + e.what + (e.dose ? ', ' + e.dose : '');
+  if (e.kind === 'growth') return 'Growth: ' + [e.weight && e.weight + ' kg', e.length && e.length + ' cm', e.head && 'head ' + e.head + ' cm'].filter(Boolean).join(', ');
+  if (e.kind === 'temp') return 'Temperature ' + e.temp + ' °C';
   return NAMES[e.type] || e.type;
 }
 
@@ -155,6 +183,8 @@ function iconFor(e) {
   if (e.kind === 'sleep') return e.type === 'nap' ? '☀️' : '🌙';
   if (e.kind === 'feed') return '🤱';
   if (e.kind === 'bottle') return '🍼';
+  const extra = { pump: '🥛', solids: '🥣', meds: '💊', growth: '📏', temp: '🌡️' }[e.kind];
+  if (extra) return extra;
   return { wet: '💧', dirty: '💩', both: '💧💩' }[e.type] || '🧷';
 }
 
@@ -184,6 +214,8 @@ function dayStats(from) {
 
 function render() {
   updateButtons();
+  renderHero();
+  renderNext();
   renderDay();
   renderSummary();
   renderWeek();
@@ -200,6 +232,17 @@ function updateButtons() {
   });
   $('sleep-stop').hidden = !sleeping;
   $('feed-stop').hidden = !feeding;
+  // Only the feed buttons this baby needs (chosen in setup); a feed already going always shows.
+  const mode = feedMode();
+  $('breasts').hidden = mode === 'bottle' && !feeding;
+  $('feed-status').hidden = mode === 'bottle' && !feeding;
+  $('bottle-row').hidden = mode === 'breast';
+  $('bottle-row').classList.toggle('only', mode === 'bottle' && !feeding);
+  document.querySelector('#feed-card .icon').textContent = mode === 'bottle' ? '🍼' : '🤱';
+}
+
+function feedMode() {
+  return (profile && profile.feeding) || 'both';
 }
 
 function fmtClock(ms) {
@@ -246,6 +289,8 @@ function renderDay() {
     let when = fmtWhen(e.start, from);
     if (e.end === null) when += ' · still going';
     else if (e.end > e.start) when += ' to ' + fmtWhen(e.end, from) + ' · ' + fmtDuration(e.end - e.start);
+    if (e.note) when += ' · ' + e.note;
+    if (sharedCount > 1 && e.by) when += ' · ' + e.by;
 
     const main = document.createElement('button');
     main.className = 'entry-main';
@@ -377,7 +422,9 @@ function fillTypes(kind, chosen) {
   }));
   if (chosen) sel.value = chosen;
   $('f-type-wrap').hidden = !TYPES[kind].length;
-  $('f-ml-wrap').hidden = kind !== 'bottle';
+  $('f-type-label').textContent = kind === 'solids' ? 'How much' : kind === 'pump' ? 'Side' : 'Type';
+  $('f-what-label').textContent = kind === 'meds' ? 'Medicine name' : 'What food';
+  ALL_FIELDS.forEach(n => { $('f-' + n + '-wrap').hidden = !FIELDS[kind].includes(n); });
   $('f-end-wrap').hidden = !TIMED[kind];
   $('f-start-label').textContent = TIMED[kind] ? 'Started' : 'Time';
 }
@@ -391,20 +438,19 @@ function defaultTimes(kind) {
   $('f-end').value = TIMED[kind] ? toInput(end) : '';
 }
 
-function openEditor(ev) {
+function openEditor(ev, presetKind) {
   editing = ev;
   $('f-error').hidden = true;
-  $('edit-title').textContent = ev ? 'Change entry' : 'Add a missed entry';
+  const kind = ev ? ev.kind : (presetKind || 'feed');
+  $('edit-title').textContent = ev ? 'Change entry' : presetKind ? 'Add ' + KIND_NAMES[kind] : 'Add a missed entry';
   $('f-delete').hidden = !ev;
-  const kind = ev ? ev.kind : 'feed';
   $('f-kind').value = kind;
   fillTypes(kind, ev && ev.type);
+  ALL_FIELDS.forEach(n => { $('f-' + n).value = ev && ev[n] != null ? ev[n] : ''; });
   if (ev) {
     $('f-start').value = toInput(ev.start);
     $('f-end').value = ev.end === null ? '' : toInput(ev.end);
-    $('f-ml').value = ev.ml || '';
   } else {
-    $('f-ml').value = '';
     defaultTimes(kind);
   }
   $('edit').showModal();
@@ -434,14 +480,458 @@ function saveEditor() {
     }
   }
 
-  const ev = { id: editing ? editing.id : newId(), kind, type: kind === 'bottle' ? 'bottle' : $('f-type').value, start, end };
-  if (kind === 'bottle') {
-    const ml = Number($('f-ml').value);
-    if (!ml || ml <= 0) return editError('Enter how many ml.');
-    ev.ml = ml;
+  const ev = { id: editing ? editing.id : newId(), kind, type: TYPES[kind].length ? $('f-type').value : kind, start, end };
+  if (editing && editing.by) ev.by = editing.by;
+  const f = FIELDS[kind], text = n => $('f-' + n).value.trim(), num = n => Number($('f-' + n).value);
+  if (f.includes('ml')) {
+    if (!num('ml') || num('ml') <= 0) return editError('Enter how many ml.');
+    ev.ml = num('ml');
   }
+  if (f.includes('what')) {
+    if (!text('what')) return editError(kind === 'meds' ? 'Type the medicine name.' : 'Type what food.');
+    ev.what = text('what');
+  }
+  if (f.includes('dose') && text('dose')) ev.dose = text('dose');
+  if (kind === 'growth') {
+    if (!(num('weight') > 0) && !(num('length') > 0)) return editError('Enter a weight or a height.');
+    ['weight', 'length', 'head'].forEach(n => { if (num(n) > 0) ev[n] = num(n); });
+  }
+  if (kind === 'temp') {
+    if (!(num('temp') >= 30 && num('temp') <= 45)) return editError('Enter a temperature between 30 and 45 °C.');
+    ev.temp = num('temp');
+  }
+  if (f.includes('note') && text('note')) ev.note = text('note');
   $('edit').close();
   putEvent(ev);
+}
+
+// ---- Header: baby photo and name ----
+
+function renderHero() {
+  const photo = $('baby-photo');
+  if (profile && profile.photo) {
+    const img = document.createElement('img');
+    img.src = profile.photo;
+    img.alt = '';
+    photo.replaceChildren(img);
+  } else {
+    photo.textContent = '👶';
+  }
+  const bits = profile ? [profile.babyName, AliPredict.ageText(profile.dob)].filter(Boolean) : [];
+  $('baby-chip').textContent = !profile ? '⚙️ Set up your baby' : bits.length ? '⚙️ ' + bits.join(' · ') : '⚙️ Baby and settings';
+}
+
+// ---- Coming up: next nap and next feed ----
+
+const MIN = 60000;
+let confirming = null;  // 'nap' or 'feed' while the "has this happened?" question is showing
+let confirmTimer = null;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function nextRow(which, icon, title, sub, opts) {
+  const b = el('button', 'next-row ' + which + (opts.due ? ' due' : ''));
+  b.dataset.action = 'next-tap';
+  b.dataset.which = which;
+  b.disabled = !!opts.off;
+  const text = el('span');
+  text.append(el('b', '', title), el('small', '', sub));
+  b.append(el('span', 'next-icon', icon), text);
+  return b;
+}
+
+function confirmBox(which) {
+  const box = el('div', 'confirm ' + which);
+  const name = profile && profile.babyName;
+  box.append(el('p', '', which === 'nap'
+    ? 'Is ' + (name || 'the baby') + ' going to sleep now?'
+    : 'Starting a feed now?'));
+  const btns = el('div', 'btns');
+  const yes = (label, type) => {
+    const b = el('button', 'btn', label);
+    b.dataset.action = 'next-yes';
+    b.dataset.which = which;
+    b.dataset.type = type;
+    return b;
+  };
+  if (which === 'nap') btns.append(yes('☀️ Nap', 'nap'), yes('🌙 Night', 'night'));
+  else if (which === 'bottle') {
+    box.firstChild.textContent = 'Bottle now? How many ml?';
+    const ml = el('input');
+    ml.id = 'next-ml';
+    ml.type = 'number';
+    ml.min = '1';
+    ml.inputMode = 'numeric';
+    ml.placeholder = 'ml';
+    ml.setAttribute('aria-label', 'Bottle amount in ml');
+    const add = el('button', 'btn', '🍼 Add bottle');
+    add.dataset.action = 'next-bottle-add';
+    btns.append(ml, add);
+  } else {
+    if (feedMode() !== 'bottle') btns.append(yes('Left tit', 'left'), yes('Right tit', 'right'));
+    if (feedMode() !== 'breast') {
+      const b = el('button', 'btn', '🍼 Bottle');
+      b.dataset.action = 'next-bottle';
+      btns.append(b);
+    }
+  }
+  const no = el('button', 'btn ghost', 'Not yet');
+  no.dataset.action = 'next-no';
+  btns.append(no);
+  box.append(btns);
+  return box;
+}
+
+function renderNext() {
+  const now = Date.now();
+  const p = AliPredict.next(events, profile, now);
+  const name = profile && profile.babyName;
+  $('next-title').textContent = name ? 'Coming up for ' + name : 'Coming up';
+  if (p.sleeping && confirming === 'nap') confirming = null;
+  if (p.feeding && confirming === 'feed') confirming = null;
+
+  // Nap
+  let nap;
+  if (confirming === 'nap') nap = confirmBox('nap');
+  else if (p.sleeping) nap = nextRow('nap', '😴', 'Sleeping now', 'Since ' + fmtTime(p.sleeping.start), { off: true });
+  else if (p.nap) {
+    const due = now >= p.nap.at;
+    nap = nextRow('nap', '☀️', due ? 'Nap due now' : 'Next nap around ' + fmtTime(p.nap.at),
+      (due ? 'It was due around ' + fmtTime(p.nap.at) : 'In ' + fmtDuration(p.nap.at - now)) + ' · '
+        + fmtDuration(p.times.awakeMins * MIN) + ' after waking. Tap when it starts.', { due });
+  } else nap = nextRow('nap', '☀️', 'Next nap', 'Log a sleep and the next nap time shows here.', { off: true });
+  $('next-nap').replaceChildren(nap);
+
+  // Feed (leave the ml box alone while someone is typing in it)
+  let feed;
+  if (confirming === 'bottle' && $('next-ml')) feed = null;
+  else if (confirming === 'bottle') feed = confirmBox('bottle');
+  else if (confirming === 'feed') feed = confirmBox('feed');
+  else if (p.feeding) feed = nextRow('feed', '🤱', 'Feeding now', 'Since ' + fmtTime(p.feeding.start), { off: true });
+  else if (p.feed) {
+    const due = now >= p.feed.at;
+    feed = nextRow('feed', '🍼', due ? 'Feed due now' : 'Next feed around ' + fmtTime(p.feed.at),
+      (due ? 'It was due around ' + fmtTime(p.feed.at) : 'In ' + fmtDuration(p.feed.at - now)) + ' · '
+        + fmtDuration(p.times.feedGapMins * MIN) + ' after the last feed started. Tap when it starts.', { due });
+  } else feed = nextRow('feed', '🍼', 'Next feed', 'Log a feed and the next feed time shows here.', { off: true });
+  if (feed) $('next-feed').replaceChildren(feed);
+
+  // Wind-down message, a little before a nap is due (the parent can reword it or turn it off)
+  const wind = profile ? profile.windDown !== false : true;
+  const lead = ((profile && Number(profile.windMins)) || 15) * MIN;
+  const show = wind && !p.sleeping && p.nap && now >= p.nap.at - lead && now < p.nap.at + 30 * MIN;
+  $('winddown').hidden = !show;
+  if (show) $('winddown-text').textContent = '🌙 ' + ((profile && profile.windText) || WIND_TEXT);
+
+  $('next-note').textContent = 'A guess from ' + (name ? name + "'s" : 'the') + " recent logs. Follow your baby's cues."
+    + (profile ? '' : ' Tap the baby photo to set the times.');
+}
+
+function askNext(which) {
+  if (which === 'feed' && feedMode() === 'bottle') which = 'bottle'; // straight to the ml box
+  confirming = which;
+  clearTimeout(confirmTimer);
+  // The question goes away by itself, except the ml box, which waits for the parent to type.
+  if (which !== 'bottle') confirmTimer = setTimeout(() => { confirming = null; renderNext(); }, 15000);
+  renderNext();
+  if (which === 'bottle') $('next-ml').focus();
+}
+
+function addBottleFromNext() {
+  const ml = Number($('next-ml').value);
+  if (!ml || ml <= 0) { $('next-ml').focus(); return; }
+  confirming = null;
+  addInstant('bottle', 'bottle', { ml });
+}
+
+function answerNext(which, type) {
+  confirming = null;
+  clearTimeout(confirmTimer);
+  startTimed(which === 'nap' ? 'sleep' : 'feed', type);
+}
+
+// ---- Setup and settings ----
+
+const TIME_CHOICES = [30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240, 270, 300, 330, 360];
+let setupFirst = false;  // true when it opened by itself for a new user
+let setupPhoto = '';     // the photo being chosen (a small picture as text), '' for none
+let timesTouched = false;
+let setupChecked = false;
+
+function fillTimes(id, value) {
+  const sel = $(id);
+  const list = TIME_CHOICES.includes(value) ? TIME_CHOICES : TIME_CHOICES.concat(value).sort((a, b) => a - b);
+  sel.replaceChildren(...list.map(m => {
+    const o = el('option', '', fmtDuration(m * MIN));
+    o.value = m;
+    return o;
+  }));
+  sel.value = value;
+}
+
+function showSetupPhoto() {
+  const box = $('s-photo-preview');
+  if (setupPhoto) {
+    const img = el('img');
+    img.src = setupPhoto;
+    img.alt = '';
+    box.replaceChildren(img);
+  } else box.textContent = '👶';
+  $('s-photo-remove').hidden = !setupPhoto;
+}
+
+function setupTimesTitle() {
+  const age = AliPredict.ageText($('s-dob').value);
+  $('s-times-title').textContent = age ? 'Suggested times for ' + age : 'Suggested times';
+}
+
+function showWindFields() {
+  const on = $('s-wind-on').checked;
+  $('s-wind-text-wrap').hidden = !on;
+  $('s-wind-mins-wrap').hidden = !on;
+}
+
+function openSetup(first) {
+  setupFirst = first;
+  const p = profile || {};
+  $('s-error').hidden = true;
+  $('setup-title').textContent = first ? 'Welcome to AliBaby' : 'Baby and settings';
+  $('setup-intro').hidden = !first;
+  $('s-skip').hidden = first; // the first time, details must be gone through (every box is optional)
+  $('s-save').textContent = first ? 'Continue' : 'Save';
+  $('s-skip-note').hidden = !first;
+  $('s-me').value = me.name || (user && user.displayName ? user.displayName.split(' ')[0] : '');
+  $('s-baby').value = p.babyName || '';
+  $('s-dob').value = p.dob || '';
+  $('s-feeding').value = p.feeding || 'both';
+  setupPhoto = p.photo || '';
+  showSetupPhoto();
+  const sug = AliPredict.suggested(p.dob);
+  timesTouched = !!p.awakeMins;
+  fillTimes('s-awake', Number(p.awakeMins) || sug.awakeMins);
+  fillTimes('s-feedgap', Number(p.feedGapMins) || sug.feedGapMins);
+  $('s-uselogs').checked = p.useLogs !== false;
+  const la = AliPredict.learnedAwake(events, Date.now()), lf = AliPredict.learnedFeedGap(events, Date.now());
+  $('s-learned').textContent = la || lf
+    ? 'From the logs right now: ' + [la && 'awake about ' + fmtDuration(la * MIN), lf && 'feeds about every ' + fmtDuration(lf * MIN)].filter(Boolean).join(', ') + '.'
+    : 'Once a few days are logged, the times move to match the baby. Untick to always use the times above.';
+  $('s-wind-on').checked = p.windDown !== false;
+  $('s-wind-text').value = p.windText || WIND_TEXT;
+  $('s-wind-mins').value = String(p.windMins || 15);
+  showWindFields();
+  setupTimesTitle();
+  renderPushBox();
+  $('setup').showModal();
+}
+
+// For a brand-new user, once we know there's no baby set up here or in a shared log.
+function maybeSetup() {
+  if (setupChecked || profile) return;
+  setupChecked = true;
+  openSetup(true);
+}
+
+function saveProfileEverywhere() {
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  if (sync && user && babyId) sync.saveProfile(babyId, profile).catch(syncProblem);
+}
+
+function saveSetup() {
+  const dob = $('s-dob').value;
+  if (dob && new Date(dob + 'T00:00:00').getTime() > Date.now()) {
+    const p = $('s-error');
+    p.textContent = "The date of birth hasn't happened yet.";
+    p.hidden = false;
+    return;
+  }
+  profile = {
+    babyName: $('s-baby').value.trim(),
+    dob,
+    feeding: $('s-feeding').value,
+    photo: setupPhoto,
+    awakeMins: Number($('s-awake').value),
+    feedGapMins: Number($('s-feedgap').value),
+    useLogs: $('s-uselogs').checked,
+    windDown: $('s-wind-on').checked,
+    windText: $('s-wind-text').value.trim() || WIND_TEXT,
+    windMins: Number($('s-wind-mins').value),
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Dublin',
+    updated: Date.now()
+  };
+  saveProfileEverywhere();
+  me = { name: $('s-me').value.trim() };
+  localStorage.setItem(ME_KEY, JSON.stringify(me));
+  if (sync && user && me.name) sync.saveMyName(user.uid, me.name).catch(() => {});
+  $('setup').close();
+  render();
+}
+
+// Shrinks a chosen photo to a small square, so it's quick to sync.
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(img.width, img.height), size = 240;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('photo')); };
+    img.src = url;
+  });
+}
+
+$('s-photo').addEventListener('change', async () => {
+  const file = $('s-photo').files[0];
+  $('s-photo').value = '';
+  if (!file) return;
+  try { setupPhoto = await shrinkPhoto(file); showSetupPhoto(); }
+  catch (e) { alert("That photo couldn't be opened. Try a different one."); }
+});
+$('s-dob').addEventListener('change', () => {
+  setupTimesTitle();
+  if (timesTouched) return; // keep times the parent chose
+  const sug = AliPredict.suggested($('s-dob').value);
+  fillTimes('s-awake', sug.awakeMins);
+  fillTimes('s-feedgap', sug.feedGapMins);
+});
+['s-awake', 's-feedgap'].forEach(id => $(id).addEventListener('change', () => { timesTouched = true; }));
+$('s-wind-on').addEventListener('change', showWindFields);
+// The first setup can't be closed with the Back or Escape key: it has to be gone through.
+$('setup').addEventListener('cancel', e => { if (setupFirst) e.preventDefault(); });
+$('setup').addEventListener('close', () => { if (setupFirst && !profile) $('setup').showModal(); }); // if a browser closes it anyway
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'next-ml') addBottleFromNext(); });
+$('setup-form').addEventListener('submit', e => { e.preventDefault(); saveSetup(); });
+
+// ---- Phone reminders (Web Push, the same way as Laptop Cam) ----
+
+function isIPhone() { return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+function onHomeScreen() { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+
+function fromB64u(s) {
+  const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  return Uint8Array.from(b, c => c.charCodeAt(0));
+}
+
+async function pushCall(body) {
+  const token = user ? await user.getIdToken() : null;
+  const r = await fetch(PUSH_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ token, babyId }, body))
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'error ' + r.status);
+  return j;
+}
+
+function pushMsg(text) {
+  const p = $('push-msg');
+  if (p) p.textContent = text;
+}
+
+function renderPushBox() {
+  const box = $('s-push-box');
+  $('s-push').hidden = false;
+  const note = text => box.replaceChildren(el('p', 'small-note', text));
+  if (isIPhone() && !onHomeScreen()) {
+    return note('On iPhone, reminders only work once AliBaby is on the Home Screen. Tap the Share button, then "Add to Home Screen", open AliBaby from there, and come back here.');
+  }
+  if (!pushSupported()) return note("This browser can't show reminders. Try Chrome or Safari.");
+  if (!user || !babyId) return note('Sign in with Google first (the button at the top), then turn reminders on here.');
+  const st = loadJSON(PUSH_KEY, null);
+  const parts = [];
+  if (!st) {
+    parts.push(el('p', 'small-note', 'Get a reminder on this phone shortly before a nap or feed is due, even when AliBaby is closed. Nothing is sent while the baby is asleep.'));
+    const on = el('button', 'btn', '🔔 Turn on reminders');
+    on.type = 'button';
+    on.dataset.action = 'push-on';
+    parts.push(on);
+  } else {
+    const check = (id, label, value) => {
+      const l = el('label', 'check');
+      const c = el('input');
+      c.type = 'checkbox';
+      c.id = id;
+      c.checked = value !== false;
+      c.addEventListener('change', pushPrefs);
+      l.append(c, el('span', '', label));
+      return l;
+    };
+    parts.push(check('push-naps', 'Before a nap (the wind-down message, if it is on)', st.naps),
+      check('push-feeds', 'Before a feed', st.feeds));
+    const test = el('button', 'btn ghost', 'Send a test reminder');
+    test.type = 'button';
+    test.dataset.action = 'push-test';
+    const off = el('button', 'btn ghost', 'Turn off reminders on this phone');
+    off.type = 'button';
+    off.dataset.action = 'push-off';
+    parts.push(test, off);
+  }
+  const msg = el('p', 'small-note');
+  msg.id = 'push-msg';
+  parts.push(msg);
+  box.replaceChildren(...parts);
+}
+
+async function pushOn() {
+  pushMsg('Turning on…');
+  try {
+    if (await Notification.requestPermission() !== 'granted') {
+      throw new Error("Notifications are blocked for AliBaby. Allow them in the phone's settings, then try again.");
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const { key } = await pushCall({ op: 'key' });
+    const old = await reg.pushManager.getSubscription();
+    if (old) await old.unsubscribe();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(key) });
+    const r = await pushCall({ op: 'sub', sub: sub.toJSON(), naps: true, feeds: true });
+    localStorage.setItem(PUSH_KEY, JSON.stringify({ id: r.id, naps: true, feeds: true }));
+    if (profile && !profile.tz) { profile.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; profile.updated = Date.now(); saveProfileEverywhere(); }
+    renderPushBox();
+    pushMsg('Reminders are on for this phone.');
+  } catch (e) {
+    pushMsg(/^error|Failed to fetch/.test(e.message) ? "Couldn't reach the reminder service. Check the internet connection and try again." : e.message);
+  }
+}
+
+async function pushOff() {
+  const st = loadJSON(PUSH_KEY, null);
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const s = await reg.pushManager.getSubscription();
+    if (s) await s.unsubscribe();
+    if (st) await pushCall({ op: 'unsub', id: st.id });
+  } catch (e) { /* turned off on this phone either way */ }
+  localStorage.removeItem(PUSH_KEY);
+  renderPushBox();
+  pushMsg('Reminders are off for this phone.');
+}
+
+async function pushPrefs() {
+  const st = loadJSON(PUSH_KEY, null);
+  if (!st) return;
+  st.naps = $('push-naps').checked;
+  st.feeds = $('push-feeds').checked;
+  localStorage.setItem(PUSH_KEY, JSON.stringify(st));
+  try { await pushCall({ op: 'prefs', id: st.id, naps: st.naps, feeds: st.feeds }); pushMsg('Saved.'); }
+  catch (e) { pushMsg("Couldn't save that. Check the internet connection."); }
+}
+
+async function pushTest() {
+  const st = loadJSON(PUSH_KEY, null);
+  if (!st) return;
+  pushMsg('Sending…');
+  try { await pushCall({ op: 'test', id: st.id }); pushMsg('Sent. It should show on this phone in a few seconds.'); }
+  catch (e) { pushMsg(e.message === 'gone' ? 'This phone is no longer signed up. Turn reminders off and on again.' : "Couldn't send. Check the internet connection."); }
 }
 
 // ---- Sharing with a partner ----
@@ -452,9 +942,25 @@ function setShareText(text) {
 
 function renderShare(baby) {
   const n = baby && baby.members ? baby.members.length : 1;
+  sharedCount = n;
   setShareText(n > 1
     ? 'This log is shared by ' + n + ' people. You both see the same entries.'
     : 'Only you can see this log right now.');
+}
+
+// The shared baby log changed: who shares it, and the baby's details and settings.
+function onBaby(baby) {
+  renderShare(baby);
+  const remote = baby && baby.profile;
+  if (remote && (!profile || (remote.updated || 0) >= (profile.updated || 0))) {
+    profile = remote;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    if ($('setup').open && setupFirst) $('setup').close(); // a partner already set the baby up
+  } else if (profile && (!remote || (profile.updated || 0) > (remote.updated || 0))) {
+    sync.saveProfile(babyId, profile).catch(syncProblem); // set up on this phone before signing in
+  }
+  render();
+  maybeSetup();
 }
 
 async function invite() {
@@ -478,6 +984,8 @@ async function join() {
     $('join-code').value = '';
     events = [];
     saveEvents();
+    profile = null; // use the baby details from the shared log
+    localStorage.removeItem(PROFILE_KEY);
     watchBabyLog();
     render();
   } catch (err) {
@@ -583,6 +1091,20 @@ document.addEventListener('click', e => {
     const ev = events.find(x => x.id === btn.dataset.id);
     if (ev) openEditor(ev);
   } else if (a === 'add-missed') openEditor(null);
+  else if (a === 'extras') $('extras').showModal();
+  else if (a === 'extras-close') $('extras').close();
+  else if (a === 'extra') { $('extras').close(); openEditor(null, btn.dataset.kind); }
+  else if (a === 'settings') { if (!$('setup').open) openSetup(false); }
+  else if (a === 'setup-skip') { if (!setupFirst) $('setup').close(); }
+  else if (a === 'photo-remove') { setupPhoto = ''; showSetupPhoto(); }
+  else if (a === 'next-tap') askNext(btn.dataset.which);
+  else if (a === 'next-yes') answerNext(btn.dataset.which, btn.dataset.type);
+  else if (a === 'next-bottle') askNext('bottle');
+  else if (a === 'next-bottle-add') addBottleFromNext();
+  else if (a === 'next-no') { confirming = null; clearTimeout(confirmTimer); renderNext(); }
+  else if (a === 'push-on') pushOn();
+  else if (a === 'push-off') pushOff();
+  else if (a === 'push-test') pushTest();
   else if (a === 'edit-cancel') $('edit').close();
   else if (a === 'edit-delete') {
     if (editing && confirm('Delete this entry?')) { $('edit').close(); removeEvent(editing.id); }
@@ -618,6 +1140,7 @@ $('edit-form').addEventListener('submit', e => {
 });
 
 setInterval(() => { updateTimers(); renderSummary(); }, 1000);
+setInterval(renderNext, 20000);
 setInterval(render, 60000); // keeps "today" right after midnight
 render();
 
@@ -625,6 +1148,16 @@ render();
 
 function aiContext() {
   const lines = ['Right now it is ' + fmtDate(Date.now(), true) + ', ' + fmtTime(Date.now()) + '.'];
+  if (profile) {
+    const age = AliPredict.ageText(profile.dob);
+    lines.push("The baby's name: " + (profile.babyName || 'not given') + (profile.dob ? '. Born ' + profile.dob + ' (' + age + ' old)' : '') + '.');
+  }
+  if (me.name) lines.push("The parent asking is called " + me.name + " (don't use their name in every answer).");
+  const p = AliPredict.next(events, profile, Date.now());
+  lines.push("The app's own rough guesses: next nap " + (p.sleeping ? '(asleep now)' : p.nap ? 'around ' + fmtTime(p.nap.at) : 'unknown')
+    + ', next feed ' + (p.feeding ? '(feeding now)' : p.feed ? 'around ' + fmtTime(p.feed.at) : 'unknown')
+    + '. Times used: awake ' + fmtDuration(p.times.awakeMins * MIN) + (p.times.awakeFromLogs ? ' (from the logs)' : ' (set by the parent)')
+    + ', ' + fmtDuration(p.times.feedGapMins * MIN) + ' between feeds' + (p.times.feedFromLogs ? ' (from the logs)' : ' (set by the parent)') + '.');
   const sleeping = activeEvent('sleep'), feeding = activeEvent('feed');
   if (sleeping) lines.push('Asleep right now (' + NAMES[sleeping.type] + ') since ' + fmtTime(sleeping.start) + '.');
   if (feeding) lines.push('Feeding right now since ' + fmtTime(feeding.start) + '.');
@@ -668,7 +1201,7 @@ function watchBabyLog() {
     render();
     setSyncText('Signed in and synced.');
   }, syncProblem));
-  stopWatching.push(sync.watchBaby(babyId, renderShare, () => {}));
+  stopWatching.push(sync.watchBaby(babyId, onBaby, () => maybeSetup()));
 }
 
 async function connect(u) {
@@ -677,6 +1210,7 @@ async function connect(u) {
     babyId = await sync.findOrMakeBaby(u.uid);
   } catch (err) {
     syncProblem(err);
+    maybeSetup();
     return;
   }
   if (user !== u) return; // signed out while we waited
@@ -700,9 +1234,15 @@ import('./sync.js').then(mod => {
     if (!u) {
       btn.textContent = 'Sign in with Google';
       setSyncText('Not signed in. Entries are saved on this device only.');
+      maybeSetup();
       return;
     }
     btn.textContent = 'Sign out';
+    if (me.name) mod.saveMyName(u.uid, me.name).catch(() => {});
     connect(u);
   });
-}).catch(() => setSyncText('Sync is unavailable right now. Entries are saved on this device only.'));
+}).catch(() => {
+  setSyncText('Sync is unavailable right now. Entries are saved on this device only.');
+  maybeSetup();
+});
+setTimeout(maybeSetup, 8000); // in case sync is very slow to answer
