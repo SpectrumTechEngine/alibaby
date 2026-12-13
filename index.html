@@ -264,12 +264,17 @@
       border: 0; border-radius: 999px; padding: 4px 12px; margin-top: 6px; cursor: pointer;
       background: rgba(255,255,255,.25); color: #fff; font: inherit; font-size: .9rem; font-weight: 800;
     }
+    /* Bottom row of the header: small Sign out on the left, More to track on the right */
+    .hero-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
     .extras-btn {
-      position: absolute; top: 10px; right: 10px; border: 0; border-radius: 999px; padding: 6px 12px;
-      background: #ffe27a; color: #6b3fa0; font: inherit; font-size: .85rem; font-weight: 900; cursor: pointer;
-      box-shadow: 0 3px 0 rgba(90, 40, 140, .25);
+      margin-left: auto; border: 0; border-radius: 999px; padding: 5px 11px;
+      background: rgba(255,255,255,.25); color: #fff; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer;
     }
-    .extras-btn:active { transform: translateY(2px); box-shadow: none; }
+    .extras-btn:active { transform: translateY(1px); }
+    .sync-btn.small {
+      padding: 4px 4px; background: none; color: #fff; font-size: .8rem; font-weight: 700;
+      text-decoration: underline; opacity: .9;
+    }
 
     /* Coming up: next nap and feed */
     .card.next { --accent: #8b7cf6; --tint: #f3efff; }
@@ -344,7 +349,6 @@
 </svg>
 <main>
   <header class="hero">
-    <button class="extras-btn" data-action="extras" aria-label="Extras: pumping, solids, medicine, growth, temperature">＋ Extras</button>
     <button class="logo" id="baby-photo" data-action="settings" aria-label="Baby and settings">👶</button>
     <div class="hero-text">
       <h1 class="brand"><span class="ali">Ali</span><span class="baby">Baby</span></h1>
@@ -352,7 +356,10 @@
       <button class="baby-chip" id="baby-chip" data-action="settings">⚙️ Set up your baby</button>
       <p class="sync" id="sync-status">Checking sync…</p>
     </div>
-    <button id="sync-btn" class="sync-btn" data-action="sync" hidden>Sign in with Google</button>
+    <div class="hero-foot">
+      <button id="sync-btn" class="sync-btn" data-action="sync" hidden>Sign in with Google</button>
+      <button class="extras-btn" data-action="extras" aria-label="More to track: pumping, solids, medicine, growth, temperature">More to track: solids, meds…</button>
+    </div>
   </header>
 
   <section class="card next" id="next-card">
@@ -517,7 +524,7 @@
 </dialog>
 
 <dialog id="extras" aria-labelledby="extras-title">
-  <h2 id="extras-title">Extras</h2>
+  <h2 id="extras-title">More to track</h2>
   <p class="small-note">The less everyday things. They show in the day's list like everything else.</p>
   <div class="extras-grid">
     <button class="tile" data-action="extra" data-kind="pump"><span>🥛</span>Pumping</button>

@@ -1233,11 +1233,13 @@ import('./sync.js').then(mod => {
     $('invite-out').hidden = true;
     if (!u) {
       btn.textContent = 'Sign in with Google';
+      btn.classList.remove('small');
       setSyncText('Not signed in. Entries are saved on this device only.');
       maybeSetup();
       return;
     }
     btn.textContent = 'Sign out';
+    btn.classList.add('small');
     if (me.name) mod.saveMyName(u.uid, me.name).catch(() => {});
     connect(u);
   });

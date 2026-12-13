@@ -1,7 +1,7 @@
 // AliBaby: keeps a copy of the app so it opens without internet, and always fetches the newest version when online.
 // Also shows nap and feed reminders sent by the reminder server (functions/).
 // Bump the cache name on every release.
-const C = 'alibaby-v6';
+const C = 'alibaby-v7';
 const FILES = ['./', 'index.html', 'app.js', 'predict.js', 'import.js', 'sync.js', 'chat.js', 'firebase-config.js', 'ste-logo.png', 'icon-192.png', 'icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(FILES)).catch(() => {}).then(() => self.skipWaiting()));
