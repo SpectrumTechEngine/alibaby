@@ -115,7 +115,28 @@
       flex: 1; min-width: 0; border: 2px solid var(--tint); border-radius: 16px; padding: 12px;
       font: inherit; font-size: 1.05rem; background: var(--tint); color: var(--ink);
     }
-    .bottle .btn { flex: 1.3; }
+    .bottle .btn { flex: 1; }
+    /* − 120 ml + : tap to change by 5 ml (typing still works) */
+    .ml-step {
+      flex: 1.4; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 4px;
+      border-radius: 16px; background: var(--tint);
+    }
+    .ml-step input {
+      flex: 1; min-width: 0; width: 100%; border: 0; padding: 8px 0; text-align: center;
+      font: inherit; font-size: 1.15rem; font-weight: 800; background: none; color: var(--ink);
+      -moz-appearance: textfield;
+    }
+    .ml-step input::-webkit-outer-spin-button, .ml-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ml-step button {
+      flex: none; width: 40px; height: 40px; border: 0; border-radius: 12px; cursor: pointer;
+      background: #fff; color: var(--accent, #f06fa8); font: inherit; font-size: 1.4rem; font-weight: 900;
+    }
+    .ml-step button:active { transform: scale(.94); }
+    .ml-step .ml-unit { margin: 0 auto 0 3px; font-weight: 800; color: var(--soft); }
+    .ml-step input { width: 2.6em; flex: none; margin-left: auto; text-align: right; }
+    .confirm .ml-step { flex: 1 1 100%; background: #fff; }
+    .confirm .ml-step button { background: var(--row-tint); }
+    .confirm .ml-step input { flex: none; border: 0; padding: 8px 0; background: none; }
 
     .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .tile {
@@ -268,7 +289,8 @@
     .hero-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
     .extras-btn {
       margin-left: auto; border: 0; border-radius: 999px; padding: 5px 11px;
-      background: rgba(255,255,255,.25); color: #fff; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer;
+      background: #fff; color: #8b55d8; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(90, 40, 140, .25);
     }
     .extras-btn:active { transform: translateY(1px); }
     .sync-btn.small {
@@ -293,6 +315,7 @@
     .confirm { margin: 8px 0; padding: 12px; border-radius: 18px; background: var(--row-tint); }
     .confirm.nap { --row-tint: var(--sleep-tint); --accent: var(--sleep); }
     .confirm.feed { --row-tint: var(--feed-tint); --accent: var(--feed); }
+    .confirm.bottle { display: block; margin: 8px 0; --row-tint: var(--feed-tint); --accent: var(--feed); }
     .confirm p { margin: 0 0 10px; font-weight: 800; }
     .confirm .btns { display: flex; gap: 8px; }
     .confirm .btn { flex: 1; padding: 12px 8px; font-size: 1rem; }
@@ -302,6 +325,29 @@
       font: inherit; font-size: 1.05rem; background: #fff; color: var(--ink);
     }
     .bottle.only { margin-top: 0; }
+    .next-row.wake { --row-tint: var(--sleep-tint); --row: var(--sleep); }
+    /* Change time / Wake by */
+    .confirm.hand .hand-picks .btn { flex: 1 1 28%; padding: 10px 6px; font-size: .95rem; }
+    .hand-clock { display: flex; gap: 8px; align-items: end; margin: 10px 0; }
+    .hand-clock label { flex: 1; display: grid; gap: 4px; font-weight: 700; font-size: .9rem; }
+    .hand-clock input { flex: none; width: 100%; padding: 10px; }
+    .hand-clock .btn { flex: 0 0 auto; padding: 12px 18px; }
+    .confirm.hand .btns + .hand-clock + .btns .btn { flex: 1 1 40%; }
+
+    /* Top banner: demo, waiting for approval, not approved */
+    .card.gate { --accent: #8b55d8; --tint: #f3ecff; }
+    .card.gate.blocked { --accent: #a1260f; }
+    .gate h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .gate p { margin: 6px 0; }
+    .gate .btn { width: 100%; margin-top: 8px; }
+    .gate .gate-join { display: flex; gap: 8px; margin-top: 8px; }
+    .gate .gate-join input {
+      flex: 1; min-width: 0; border: 2px solid var(--tint); border-radius: 14px; padding: 12px;
+      font: inherit; font-size: 1.05rem; background: var(--tint); color: var(--ink); text-transform: uppercase;
+    }
+    .gate .gate-join .btn { width: auto; margin: 0; flex: 0 0 auto; padding: 12px 20px; }
+    .gate .link-out { background: none; border: 0; padding: 6px 0 0; font: inherit; font-size: .85rem; color: var(--soft); text-decoration: underline; cursor: pointer; }
+    #demo-tip .btn { --accent: #8b55d8; }
     .winddown { margin: 8px 0; padding: 12px; border-radius: 18px; background: #2d2a4a; color: #fff; }
     .winddown b { display: block; }
     .winddown .link { color: #ffe27a; font-size: .85rem; }
@@ -362,6 +408,36 @@
     </div>
   </header>
 
+  <section class="card gate" id="gate" hidden>
+    <div id="gate-demo">
+      <h2>👋 This is a demo</h2>
+      <p>Look around and tap anything: nothing is saved, and each button tells you what it does.</p>
+      <p class="small-note">AliBaby is for invited families. Sign in with Google to ask to use it.</p>
+      <button class="btn" data-action="sign-in">Sign in to use AliBaby</button>
+    </div>
+    <div id="gate-checking" hidden>
+      <h2>Checking your sign-in…</h2>
+      <p class="small-note">One moment.</p>
+    </div>
+    <div id="gate-waiting" hidden>
+      <h2 id="gate-waiting-title">⏳ Thanks! Your request is waiting</h2>
+      <p>AliBaby's maker has been told. This page opens up by itself once you're approved, so you can close it and come back later.</p>
+      <p class="small-note">Meanwhile, look around the demo below. Nothing is saved.</p>
+      <p><b>Got an invite code from a parent who uses AliBaby?</b></p>
+      <div class="gate-join">
+        <input id="gate-code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Code" aria-label="Invite code">
+        <button class="btn" data-action="gate-join">Join</button>
+      </div>
+      <p class="small-note" id="gate-code-msg" aria-live="polite"></p>
+    </div>
+    <div id="gate-blocked" hidden>
+      <h2>Not approved</h2>
+      <p>Sorry, AliBaby is only for invited families, and your request wasn't approved.</p>
+    </div>
+    <p class="small-note">🔒 When you sign in, AliBaby's maker sees your name and email, to approve you.</p>
+    <button class="link-out" id="gate-out" data-action="sign-out" hidden>Sign out</button>
+  </section>
+
   <section class="card next" id="next-card">
     <div class="card-head"><span class="icon">⏰</span><h2 id="next-title">Coming up</h2></div>
     <div id="winddown" class="winddown" hidden>
@@ -396,7 +472,12 @@
     </div>
     <button id="feed-stop" class="btn stop" data-action="feed-stop" hidden>✔ Finished feed</button>
     <div class="bottle" id="bottle-row">
-      <input id="ml" type="number" min="1" inputmode="numeric" placeholder="ml" aria-label="Bottle amount in ml">
+      <span class="ml-step">
+        <button type="button" data-action="ml-step" data-for="ml" data-d="-5" aria-label="5 ml less">−</button>
+        <input id="ml" type="number" min="5" step="5" inputmode="numeric" placeholder="ml" aria-label="Bottle amount in ml">
+        <small class="ml-unit">ml</small>
+        <button type="button" data-action="ml-step" data-for="ml" data-d="5" aria-label="5 ml more">+</button>
+      </span>
       <button class="btn" data-action="bottle">🍼 Add bottle</button>
     </div>
   </section>
@@ -456,7 +537,7 @@
   <section class="card import">
     <div class="card-head"><span class="icon">📥</span><h2>Import from another app</h2></div>
     <p class="small-note">If your old baby tracker can export your data as a CSV file (look in its settings or profile for "Export"), choose that file here. You'll see what's in it before anything is saved, and entries already in AliBaby are skipped.</p>
-    <label class="btn file-btn">Choose the CSV file<input type="file" id="import-file" accept=".csv,text/csv,text/plain" hidden></label>
+    <label class="btn file-btn" data-action="import-pick">Choose the CSV file<input type="file" id="import-file" accept=".csv,text/csv,text/plain" hidden></label>
     <div id="import-preview" hidden>
       <ul class="import-report" id="import-report"></ul>
       <div class="row">
@@ -482,6 +563,7 @@
   </section>
 
   <p class="note">AliBaby is a logging tool, not medical advice. For health, growth or medicine questions, talk to your doctor or public health nurse.</p>
+  <p class="note">🔒 Privacy: AliBaby's maker sees the name and email of anyone who signs in to ask to use it, so they can approve them.</p>
   <div class="ste-logo-wrapper"><img src="ste-logo.png" alt="Created By The Spectrum Tech Engine" class="ste-logo-img"></div>
 </main>
 
@@ -521,6 +603,16 @@
       <button type="submit" class="btn">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="demo-tip" aria-labelledby="demo-tip-title">
+  <h2 id="demo-tip-title">Demo: nothing was saved</h2>
+  <p id="demo-tip-text"></p>
+  <p class="small-note" id="demo-tip-wait" hidden></p>
+  <div class="dialog-btns">
+    <button type="button" class="btn ghost" data-action="demo-ok">OK</button>
+    <button type="button" class="btn" id="demo-tip-signin" data-action="demo-signin">Sign in to use AliBaby</button>
+  </div>
 </dialog>
 
 <dialog id="extras" aria-labelledby="extras-title">
@@ -582,7 +674,7 @@
     </div>
 
     <p id="s-error" class="error" hidden></p>
-    <p class="small-note" id="s-skip-note">Every box is optional: fill in what you like and tap Continue. Joining a partner's log? Tap Continue, sign in, and type their invite code. Their baby's details replace these.</p>
+    <p class="small-note" id="s-skip-note">Every box is optional: fill in what you like and tap Continue. Joining a partner's log? Tap Continue, then type their invite code under "Share with a partner". Their baby's details replace these.</p>
     <div class="dialog-btns">
       <button type="button" class="btn ghost" id="s-skip" data-action="setup-skip">Cancel</button>
       <button type="submit" class="btn" id="s-save">Save</button>

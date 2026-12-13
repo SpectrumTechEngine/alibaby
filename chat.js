@@ -133,6 +133,12 @@ function renderChat() {
   list.hidden = !list.children.length;
   list.scrollTop = list.scrollHeight;
   const left = Math.max(0, CAP - usedToday());
+  if (!canUse()) {
+    $('chat-left').textContent = 'Demo: the helper only answers signed-in parents.';
+    $('chat-send').disabled = false; // tapping Ask explains what it does
+    $('chat-clear').hidden = true;
+    return;
+  }
   $('chat-left').textContent = left
     ? left + (left === 1 ? ' question' : ' questions') + ' left today.'
     : 'That’s all ' + CAP + ' questions for today. More tomorrow!';
@@ -140,7 +146,13 @@ function renderChat() {
   $('chat-clear').hidden = !history.length || busy;
 }
 
+// Only approved, signed-in parents can use the helper (app.js decides), so robots and passers-by
+// can't use up the AI allowance. Everyone else sees what it would do.
+const canUse = () => typeof window.aliBabyCanUse === 'function' && window.aliBabyCanUse();
+document.addEventListener('alibaby-access', renderChat);
+
 async function ask() {
+  if (!canUse()) { if (window.aliBabyDemo) window.aliBabyDemo(); return; }
   const box = $('chat-input');
   const question = box.value.trim();
   if (!question || busy || usedToday() >= CAP) return;

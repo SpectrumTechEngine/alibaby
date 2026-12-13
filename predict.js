@@ -86,8 +86,23 @@
     };
   }
 
+  // Times a parent set by hand (kept on the shared baby log at babies/{id}.times, so both phones and
+  // the reminder server see them). Each is { at, set } and is a one-off:
+  //   nap  counts until a sleep is logged that started after it was set
+  //   feed counts until a feed or bottle is logged that started after it was set
+  //   wake counts only during the sleep that was going when it was set
+  function handTimes(events, hand, sleeping) {
+    const h = hand || {};
+    const ok = x => !!x && typeof x.at === 'number' && typeof x.set === 'number';
+    const nap = ok(h.nap) && !events.some(e => e.kind === 'sleep' && e.start >= h.nap.set) ? h.nap : null;
+    const feed = ok(h.feed) && !events.some(e => (e.kind === 'feed' || e.kind === 'bottle') && e.start >= h.feed.set) ? h.feed : null;
+    const wake = ok(h.wake) && sleeping && h.wake.set >= sleeping.start ? h.wake : null;
+    return { nap, feed, wake };
+  }
+
   // Next nap = when she last woke + awake time. Next feed = when the last feed started + feed gap.
-  function next(events, profile, now) {
+  // A time the parent set by hand (see handTimes) wins over the guess.
+  function next(events, profile, now, hand) {
     now = now || Date.now();
     const t = timesInUse(events, profile, now);
     const sleeping = events.find(e => e.kind === 'sleep' && e.end === null) || null;
@@ -101,10 +116,15 @@
     const s = feedSessions(events);
     if (!feeding && s.length) feed = { at: s[s.length - 1] + t.feedGapMins * MIN, from: s[s.length - 1] };
 
-    return { sleeping, feeding, nap, feed, times: t };
+    const h = handTimes(events, hand, sleeping);
+    if (!sleeping && h.nap) nap = { at: h.nap.at, from: null, hand: true, guess: nap ? nap.at : null };
+    if (!feeding && h.feed) feed = { at: h.feed.at, from: null, hand: true, guess: feed ? feed.at : null };
+    const wake = h.wake ? { at: h.wake.at, hand: true } : null;
+
+    return { sleeping, feeding, nap, feed, wake, times: t };
   }
 
-  const api = { suggested, ageText, ageWeeks, timesInUse, next, learnedAwake, learnedFeedGap };
+  const api = { suggested, ageText, ageWeeks, timesInUse, next, handTimes, learnedAwake, learnedFeedGap };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AliPredict = api;
 })(this);

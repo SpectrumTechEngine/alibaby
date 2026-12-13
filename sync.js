@@ -124,3 +124,50 @@ export function saveMyName(uid, name) {
 export function forgetBaby(uid) {
   localStorage.removeItem(cacheKey(uid));
 }
+
+/** Saves (or with null, clears) a nap, feed or wake-up time set by hand, on the shared log. */
+export function saveHandTime(babyId, which, value) {
+  return updateDoc(babyRef(babyId), { ['times.' + which]: value });
+}
+
+// ---- Who may use AliBaby (access/{user ID}: waiting, allowed or blocked) ----
+
+const accessRef = uid => doc(db, 'access', uid);
+const aboutMe = u => ({ name: String(u.displayName || '').slice(0, 100), email: u.email || '', at: Date.now() });
+
+/** Calls back with this person's access entry (or null if they haven't asked yet) whenever it changes,
+ *  and whether that answer is confirmed by the database (not just this phone's copy). */
+export function watchAccess(uid, cb, onError) {
+  return onSnapshot(accessRef(uid), { includeMetadataChanges: true },
+    snap => cb(snap.exists() ? snap.data() : null, !snap.metadata.fromCache && !snap.metadata.hasPendingWrites), onError);
+}
+
+/** Asks the owner to let this person use AliBaby. */
+export function askForAccess(u) {
+  return setDoc(accessRef(u.uid), Object.assign(aboutMe(u), { status: 'waiting', how: 'asked' }));
+}
+
+/** Uses a partner's invite code while waiting: lets this person in and joins the partner's log.
+ *  Throws Error('bad-code') if the code is wrong or old. */
+export async function joinByInvite(u, code) {
+  let inv;
+  try { inv = await getDoc(inviteRef(code)); } catch (e) { throw new Error('bad-code'); }
+  if (!inv.exists() || inv.data().expires < Date.now()) throw new Error('bad-code');
+  try {
+    await setDoc(accessRef(u.uid), Object.assign(aboutMe(u), {
+      status: 'allowed', how: 'invite', joinCode: code, invitedBy: inv.data().createdBy
+    }));
+  } catch (e) { throw new Error('bad-code'); } // e.g. the parent who made the code isn't allowed any more
+  return joinWithCode(u.uid, code);
+}
+
+/** Owner only: everyone who asked, with their user ID. */
+export async function listAccess() {
+  const snap = await getDocs(collection(db, 'access'));
+  return snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+}
+
+/** Owner only: allow or block someone. */
+export function setAccess(uid, status) {
+  return updateDoc(accessRef(uid), { status, decided: Date.now() });
+}
